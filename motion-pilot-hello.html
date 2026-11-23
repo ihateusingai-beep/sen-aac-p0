@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Motion pilot · 你好</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
+      background: #c5d0dc; color: #1a2330;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; touch-action: manipulation;
+    }
+    .wrap {
+      height: 100dvh; display: grid; place-items: center; padding: 12px;
+      grid-template-rows: auto 1fr auto;
+      gap: 10px; max-width: 720px; margin: 0 auto;
+    }
+    h1 { font-size: 1.1rem; font-weight: 900; text-align: center; }
+    .note { font-size: .85rem; font-weight: 700; color: #4a5568; text-align: center; line-height: 1.35; }
+    .card {
+      width: min(92vw, 420px); aspect-ratio: 1 / 1.15;
+      border: 4px solid #2b6cb0; border-radius: 22px; background: #fff;
+      display: grid; grid-template-rows: 1fr auto; overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0,0,0,.16); cursor: pointer;
+    }
+    .card:active { transform: scale(.98); }
+    .pic {
+      background: #fff; display: grid; place-items: center; padding: 10px;
+      border-bottom: 3px solid #d0dceb;
+    }
+    .pic img {
+      width: 100%; height: 100%; object-fit: contain;
+      image-rendering: auto;
+    }
+    .lab {
+      font-size: 2rem; font-weight: 900; text-align: center;
+      padding: 14px 8px; background: #eef4fb; color: #1a365d;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    button {
+      border: 0; border-radius: 14px; font-weight: 900; font-size: 1rem;
+      padding: 12px 16px; cursor: pointer; min-height: 48px;
+    }
+    .go { background: #1f7a4c; color: #fff; min-width: 140px; font-size: 1.25rem; }
+    .ghost { background: #edf2f7; color: #2d3748; }
+    .on { outline: 3px solid #2b6cb0; }
+    .strip {
+      width: min(96vw, 640px); border-radius: 12px; border: 2px solid #a0aec0;
+      background: #fff; overflow: auto;
+    }
+    .strip img { display: block; height: 72px; width: auto; }
+    .tag { font-size: .75rem; font-weight: 800; color: #718096; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>試點：打招呼 · 你好（動態表達）</h1>
+      <p class="note">靜態卡仍係主符號。撳卡／播一次 = 揮手 4 格 → 定格 → TTS「你好」。<br>唔無限 loop。對照：關動態＝淨靜態。</p>
+    </div>
+
+    <button type="button" class="card" id="card" aria-label="你好">
+      <div class="pic"><img id="img" src="assets/img/motion/hello/f0.jpg" alt="你好" /></div>
+      <div class="lab">你好</div>
+    </button>
+
+    <div>
+      <div class="row" style="margin-bottom:8px">
+        <button type="button" class="go" id="btnPlay">▶ 播一次</button>
+        <button type="button" class="ghost on" id="btnMotion">動態：開</button>
+        <button type="button" class="ghost" id="btnStatic">淨靜態</button>
+      </div>
+      <p class="tag">contact（f0 原圖 → f1–f4 揮手）</p>
+      <div class="strip"><img src="assets/img/motion/hello/contact.png" alt="frames contact" /></div>
+      <p class="note" style="margin-top:8px">返回 AAC 主板：<a href="./index.html">index.html</a> · 主板試：<code>index.html?motion=1</code> 後去「打招呼→你好」</p>
+    </div>
+  </div>
+  <script>
+    document.addEventListener("contextmenu", e => e.preventDefault());
+    const FRAMES = [
+      "assets/img/motion/hello/f0.jpg",
+      "assets/img/motion/hello/f1.jpg",
+      "assets/img/motion/hello/f2.jpg",
+      "assets/img/motion/hello/f3.jpg",
+      "assets/img/motion/hello/f4.jpg"
+    ];
+    const img = document.getElementById("img");
+    const card = document.getElementById("card");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnMotion = document.getElementById("btnMotion");
+    const btnStatic = document.getElementById("btnStatic");
+    let motionOn = true;
+    let playing = false;
+    const MS = 160; // ~6fps feel, SEN-slow
+
+    function speakNiHao() {
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance("你好");
+        u.lang = "zh-HK";
+        u.rate = 0.92;
+        const vs = speechSynthesis.getVoices();
+        const v = vs.find(x => /zh[-_]HK|yue|Cantonese/i.test(x.lang + x.name))
+          || vs.find(x => /zh|Chinese/i.test(x.lang + x.name));
+        if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function playOnce() {
+      if (playing) return;
+      speakNiHao();
+      if (!motionOn) {
+        img.src = FRAMES[0];
+        return;
+      }
+      playing = true;
+      let i = 1;
+      img.src = FRAMES[1];
+      const t = setInterval(() => {
+        i += 1;
+        if (i >= FRAMES.length) {
+          clearInterval(t);
+          // settle on last wave frame briefly then rest on f0 identity card
+          setTimeout(() => { img.src = FRAMES[0]; playing = false; }, 380);
+          return;
+        }
+        img.src = FRAMES[i];
+      }, MS);
+    }
+
+    card.addEventListener("click", playOnce);
+    btnPlay.addEventListener("click", playOnce);
+    btnMotion.addEventListener("click", () => {
+      motionOn = true;
+      btnMotion.classList.add("on");
+      btnStatic.classList.remove("on");
+      img.src = FRAMES[0];
+    });
+    btnStatic.addEventListener("click", () => {
+      motionOn = false;
+      btnStatic.classList.add("on");
+      btnMotion.classList.remove("on");
+      img.src = FRAMES[0];
+      playing = false;
+    });
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = () => {};
+    }
+  </script>
+</body>
+</html>

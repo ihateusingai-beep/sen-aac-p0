@@ -1266,14 +1266,14 @@
       "help-me","no-do","want","no-want","happy","sad","angry","scared","tired","pain",
       "stop","eat","hot","cold","ok",
       "hungry","sleepy","uneasy","comfy","thanks-lot","good-yes","sorry","excuse",
-      "me","brother","friend",
+      "me","brother","sister","friend",
       "walk","hug","calm","quiet","breathe","pause","music","space","homework",
       "what-doing","ckh-hi","ckh-hello","ckh-bye","ckh-sit","ckh-clap","ckh-hand",
       "ckh-put","ckh-help","ckh-calm","ckh-quiet","ckh-breathe","ckh-pause",
       "ckh-space","ckh-music","ckh-walk","ckh-hug","ckh-i-want","ckh-no","ckh-rest",
       "ckh-hungry","ckh-sleepy","ckh-cold","ckh-hot","ckh-eat",
       "jwh-want","jwh-no","jwh-help","jwh-no-do","jwh-homework","jwh-sit","jwh-wait",
-      "jwh-me","jwh-hi","jwh-bye","jwh-doing",
+      "jwh-me","jwh-boy","jwh-girl","jwh-friend","jwh-hi","jwh-bye","jwh-doing",
       "lkt-wait","lkt-happy","lkt-sad","lkt-hi","lkt-hello","lkt-bye","lkt-help",
       "lkt-now","lkt-thanks","lkt-want",
       "wipe-hands","wipe-mouth","change-clothes","take","put-down","read","play",
@@ -2114,6 +2114,51 @@
       return out.length ? out : [[]];
     }
 
+    // —— Motion pilot（試點；預設 OFF）——
+    // 開法：index.html?motion=1 → 打招呼「你好」撳格播 4 格揮手後回原圖
+    // 獨立試頁：motion-pilot-hello.html（唔影響 N1 主線）
+    const MOTION_PILOT_ON = (() => {
+      try { return new URLSearchParams(location.search).get("motion") === "1"; }
+      catch (_) { return false; }
+    })();
+    const MOTION_PILOT = {
+      hello: {
+        frames: [
+          "assets/img/motion/hello/f0.jpg",
+          "assets/img/motion/hello/f1.jpg",
+          "assets/img/motion/hello/f2.jpg",
+          "assets/img/motion/hello/f3.jpg",
+          "assets/img/motion/hello/f4.jpg"
+        ],
+        ms: 160,
+        settleMs: 380
+      }
+    };
+    const _motionPlay = Object.create(null);
+    function playMotionPilot(cell, imgEl) {
+      if (!MOTION_PILOT_ON || !cell || !imgEl) return;
+      const spec = MOTION_PILOT[cell.id];
+      if (!spec || !spec.frames || spec.frames.length < 2) return;
+      if (_motionPlay[cell.id]) return;
+      _motionPlay[cell.id] = true;
+      const frames = spec.frames;
+      const ms = spec.ms || 160;
+      let i = 1;
+      imgEl.src = frames[1];
+      const t = setInterval(() => {
+        i += 1;
+        if (i >= frames.length) {
+          clearInterval(t);
+          setTimeout(() => {
+            imgEl.src = frames[0];
+            _motionPlay[cell.id] = false;
+          }, spec.settleMs || 380);
+          return;
+        }
+        imgEl.src = frames[i];
+      }, ms);
+    }
+
     function speakText(text) {
       return new Promise((resolve) => {
         if (!window.speechSynthesis) {
@@ -2400,6 +2445,11 @@
               ? { gate: activeGate.id, ability: abilityMode }
               : { ability: abilityMode }
           });
+          // Motion pilot（預設關）：?motion=1 只試 hello 揮手，播完回 f0
+          if (typeof playMotionPilot === "function") {
+            const imgEl = el.querySelector(".pic img");
+            playMotionPilot(cell, imgEl);
+          }
           if (instantSpeak) {
             // 單格：成句；閘組：去+短核
             let out = useGate
