@@ -11,6 +11,6 @@
 - **無真實學生 PII**
 
 ## Motion pilot（試點）
-- 獨立頁：[motion-pilot-hello.html](./motion-pilot-hello.html)（你好 · 揮手 4 格）
+- 獨立頁：[motion-pilot-hello.html](./motion-pilot-hello.html)（你好 · 揮手 **8 格 @240ms**）
 - 主板：`index.html?motion=1` → 打招呼 → 你好
 - 預設關；只 demo，唔改詞表

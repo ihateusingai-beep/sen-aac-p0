@@ -2115,7 +2115,7 @@
     }
 
     // —— Motion pilot（試點；預設 OFF）——
-    // 開法：index.html?motion=1 → 打招呼「你好」撳格播 4 格揮手後回原圖
+    // 開法：index.html?motion=1 → 打招呼「你好」撳格播 8 格揮手後回原圖
     // 獨立試頁：motion-pilot-hello.html（唔影響 N1 主線）
     const MOTION_PILOT_ON = (() => {
       try { return new URLSearchParams(location.search).get("motion") === "1"; }
@@ -2128,10 +2128,14 @@
           "assets/img/motion/hello/f1.jpg",
           "assets/img/motion/hello/f2.jpg",
           "assets/img/motion/hello/f3.jpg",
-          "assets/img/motion/hello/f4.jpg"
+          "assets/img/motion/hello/f4.jpg",
+          "assets/img/motion/hello/f5.jpg",
+          "assets/img/motion/hello/f6.jpg",
+          "assets/img/motion/hello/f7.jpg",
+          "assets/img/motion/hello/f8.jpg"
         ],
-        ms: 160,
-        settleMs: 380
+        ms: 240,
+        settleMs: 400
       }
     };
     const _motionPlay = Object.create(null);
