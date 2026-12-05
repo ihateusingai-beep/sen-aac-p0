@@ -68,7 +68,7 @@
   <div class="wrap">
     <div>
       <h1>試點：打招呼 · 你好</h1>
-      <p class="note">撳卡／播一次 = 8 格揮手 → peak 停 → 回 f0 → TTS「你好」。唔 loop。</p>
+      <p class="note">撳卡／播一次 = <b>9 格</b>揮手 → peak 停 → 回 f0 → TTS「你好」。唔 loop。<br>預設 <b>160ms · 6.3fps</b>（Ken lock）。</p>
       <div class="hud" id="hud">—</div>
     </div>
 
@@ -83,11 +83,11 @@
         <button type="button" class="ghost on" id="btnMotion">動態：開</button>
         <button type="button" class="ghost" id="btnStatic">淨靜態</button>
       </div>
-      <p class="tag">速度（即時生效 · 再撳播）</p>
+      <p class="tag">速度（即時 · 再撳播）· 預設 6.3fps</p>
       <div class="row" id="fpsRow" style="margin:6px 0 8px"></div>
-      <p class="tag">contact（f0 身份 → f1–f8 揮手）</p>
+      <p class="tag">contact（f0 身份 → f1–f9 共 9 揮）</p>
       <div class="strip"><img src="assets/img/motion/hello/contact.png" alt="frames contact" /></div>
-      <p class="note" style="margin-top:6px">主板：<code>index.html?motion=1</code> · URL 可 <code>?ms=200</code></p>
+      <p class="note" style="margin-top:6px">主板：<code>index.html?motion=1</code> · URL <code>?ms=160</code></p>
     </div>
   </div>
   <script>
@@ -101,20 +101,20 @@
       "assets/img/motion/hello/f5.jpg",
       "assets/img/motion/hello/f6.jpg",
       "assets/img/motion/hello/f7.jpg",
-      "assets/img/motion/hello/f8.jpg"
+      "assets/img/motion/hello/f8.jpg",
+      "assets/img/motion/hello/f9.jpg"
     ];
-    // ms per frame · FPS = 1000/ms · 8 wave frames (f1–f8)
     const PRESETS = [
       { ms: 120, label: "8.3fps", note: "好快" },
-      { ms: 160, label: "6.3fps", note: "舊v1" },
+      { ms: 160, label: "6.3fps", note: "LOCK" },
       { ms: 200, label: "5.0fps", note: "偏快" },
-      { ms: 240, label: "4.2fps", note: "而家" },
-      { ms: 280, label: "3.6fps", note: "中度" },
+      { ms: 240, label: "4.2fps", note: "舊v2" },
+      { ms: 280, label: "3.6fps", note: "慢啲" },
       { ms: 320, label: "3.1fps", note: "偏慢" },
       { ms: 400, label: "2.5fps", note: "慢" }
     ];
     const SETTLE_MS = 400;
-    const WAVE_N = FRAMES.length - 1; // 8
+    const WAVE_N = FRAMES.length - 1; // 9
 
     const img = document.getElementById("img");
     const card = document.getElementById("card");
@@ -126,11 +126,10 @@
 
     let motionOn = true;
     let playing = false;
-    let ms = 240;
+    let ms = 160;
 
     function fpsOf(m) { return (1000 / m).toFixed(1); }
     function totalSec(m) {
-      // first frame immediate + (WAVE_N-1) intervals + settle
       return ((WAVE_N - 1) * m + SETTLE_MS) / 1000;
     }
     function readUrlMs() {
@@ -148,7 +147,7 @@
       [...fpsRow.querySelectorAll("button")].forEach(b => {
         b.classList.toggle("on", Number(b.dataset.ms) === ms);
       });
-      hud.textContent = ms + "ms/幀 · " + fpsOf(ms) + " fps · 揮手≈" + totalSec(ms).toFixed(1) + "s（含 settle）";
+      hud.textContent = "9格 · " + ms + "ms/幀 · " + fpsOf(ms) + " fps · 揮手≈" + totalSec(ms).toFixed(1) + "s";
       if (pushUrl) {
         try {
           const u = new URL(location.href);
@@ -205,11 +204,7 @@
     });
 
     const fromUrl = readUrlMs();
-    setMs(fromUrl != null ? fromUrl : 240, false);
-    // mark nearest preset if custom ms
-    if (![...PRESETS.map(p => p.ms)].includes(ms)) {
-      hud.textContent += " · 自訂";
-    }
+    setMs(fromUrl != null ? fromUrl : 160, false);
 
     card.addEventListener("click", playOnce);
     btnPlay.addEventListener("click", playOnce);
