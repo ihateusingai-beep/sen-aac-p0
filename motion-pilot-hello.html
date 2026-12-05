@@ -14,14 +14,19 @@
       -webkit-touch-callout: none; touch-action: manipulation;
     }
     .wrap {
-      height: 100dvh; display: grid; place-items: center; padding: 12px;
+      height: 100dvh; display: grid; place-items: center; padding: 10px;
       grid-template-rows: auto 1fr auto;
-      gap: 10px; max-width: 720px; margin: 0 auto;
+      gap: 8px; max-width: 720px; margin: 0 auto;
     }
-    h1 { font-size: 1.1rem; font-weight: 900; text-align: center; }
-    .note { font-size: .85rem; font-weight: 700; color: #4a5568; text-align: center; line-height: 1.35; }
+    h1 { font-size: 1.05rem; font-weight: 900; text-align: center; }
+    .note { font-size: .8rem; font-weight: 700; color: #4a5568; text-align: center; line-height: 1.35; }
+    .hud {
+      font-size: .95rem; font-weight: 900; text-align: center;
+      color: #1a365d; background: #e8f1fb; border: 2px solid #2b6cb0;
+      border-radius: 12px; padding: 8px 12px;
+    }
     .card {
-      width: min(92vw, 420px); aspect-ratio: 1 / 1.15;
+      width: min(88vw, 380px); aspect-ratio: 1 / 1.12;
       border: 4px solid #2b6cb0; border-radius: 22px; background: #fff;
       display: grid; grid-template-rows: 1fr auto; overflow: hidden;
       box-shadow: 0 12px 28px rgba(0,0,0,.16); cursor: pointer;
@@ -36,30 +41,35 @@
       image-rendering: auto;
     }
     .lab {
-      font-size: 2rem; font-weight: 900; text-align: center;
-      padding: 14px 8px; background: #eef4fb; color: #1a365d;
+      font-size: 1.85rem; font-weight: 900; text-align: center;
+      padding: 12px 8px; background: #eef4fb; color: #1a365d;
     }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
     button {
-      border: 0; border-radius: 14px; font-weight: 900; font-size: 1rem;
-      padding: 12px 16px; cursor: pointer; min-height: 48px;
+      border: 0; border-radius: 12px; font-weight: 900; font-size: .95rem;
+      padding: 10px 12px; cursor: pointer; min-height: 44px;
     }
-    .go { background: #1f7a4c; color: #fff; min-width: 140px; font-size: 1.25rem; }
+    .go { background: #1f7a4c; color: #fff; min-width: 120px; font-size: 1.15rem; }
     .ghost { background: #edf2f7; color: #2d3748; }
-    .on { outline: 3px solid #2b6cb0; }
+    .fps {
+      background: #fff; color: #1a365d; border: 2px solid #a0aec0;
+      min-width: 72px; font-size: .88rem; padding: 8px 10px;
+    }
+    .on { outline: 3px solid #2b6cb0; border-color: #2b6cb0 !important; background: #e3f0ff !important; }
     .strip {
       width: min(96vw, 640px); border-radius: 12px; border: 2px solid #a0aec0;
       background: #fff; overflow: auto;
     }
-    .strip img { display: block; height: 72px; width: auto; }
-    .tag { font-size: .75rem; font-weight: 800; color: #718096; text-align: center; }
+    .strip img { display: block; height: 64px; width: auto; }
+    .tag { font-size: .72rem; font-weight: 800; color: #718096; text-align: center; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div>
-      <h1>試點：打招呼 · 你好（動態表達）</h1>
-      <p class="note">靜態卡仍係主符號。撳卡／播一次 = 揮手 8 格 @240ms → peak 停 → 回 f0 → TTS「你好」。<br>唔無限 loop。對照：關動態＝淨靜態。</p>
+      <h1>試點：打招呼 · 你好</h1>
+      <p class="note">撳卡／播一次 = 8 格揮手 → peak 停 → 回 f0 → TTS「你好」。唔 loop。</p>
+      <div class="hud" id="hud">—</div>
     </div>
 
     <button type="button" class="card" id="card" aria-label="你好">
@@ -68,14 +78,16 @@
     </button>
 
     <div>
-      <div class="row" style="margin-bottom:8px">
+      <div class="row" style="margin-bottom:6px">
         <button type="button" class="go" id="btnPlay">▶ 播一次</button>
         <button type="button" class="ghost on" id="btnMotion">動態：開</button>
         <button type="button" class="ghost" id="btnStatic">淨靜態</button>
       </div>
+      <p class="tag">速度（即時生效 · 再撳播）</p>
+      <div class="row" id="fpsRow" style="margin:6px 0 8px"></div>
       <p class="tag">contact（f0 身份 → f1–f8 揮手）</p>
       <div class="strip"><img src="assets/img/motion/hello/contact.png" alt="frames contact" /></div>
-      <p class="note" style="margin-top:8px">返回 AAC 主板：<a href="./index.html">index.html</a> · 主板試：<code>index.html?motion=1</code> 後去「打招呼→你好」</p>
+      <p class="note" style="margin-top:6px">主板：<code>index.html?motion=1</code> · URL 可 <code>?ms=200</code></p>
     </div>
   </div>
   <script>
@@ -91,16 +103,60 @@
       "assets/img/motion/hello/f7.jpg",
       "assets/img/motion/hello/f8.jpg"
     ];
+    // ms per frame · FPS = 1000/ms · 8 wave frames (f1–f8)
+    const PRESETS = [
+      { ms: 120, label: "8.3fps", note: "好快" },
+      { ms: 160, label: "6.3fps", note: "舊v1" },
+      { ms: 200, label: "5.0fps", note: "偏快" },
+      { ms: 240, label: "4.2fps", note: "而家" },
+      { ms: 280, label: "3.6fps", note: "中度" },
+      { ms: 320, label: "3.1fps", note: "偏慢" },
+      { ms: 400, label: "2.5fps", note: "慢" }
+    ];
+    const SETTLE_MS = 400;
+    const WAVE_N = FRAMES.length - 1; // 8
+
     const img = document.getElementById("img");
     const card = document.getElementById("card");
     const btnPlay = document.getElementById("btnPlay");
     const btnMotion = document.getElementById("btnMotion");
     const btnStatic = document.getElementById("btnStatic");
+    const hud = document.getElementById("hud");
+    const fpsRow = document.getElementById("fpsRow");
+
     let motionOn = true;
     let playing = false;
-    const MS = 240; // 中度跟拍；8 格 ~2s + settle
-    const SETTLE_MS = 400;
+    let ms = 240;
 
+    function fpsOf(m) { return (1000 / m).toFixed(1); }
+    function totalSec(m) {
+      // first frame immediate + (WAVE_N-1) intervals + settle
+      return ((WAVE_N - 1) * m + SETTLE_MS) / 1000;
+    }
+    function readUrlMs() {
+      try {
+        const q = new URLSearchParams(location.search);
+        const m = parseInt(q.get("ms") || "", 10);
+        if (m >= 80 && m <= 800) return m;
+        const f = parseFloat(q.get("fps") || "");
+        if (f >= 1 && f <= 15) return Math.round(1000 / f);
+      } catch (_) {}
+      return null;
+    }
+    function setMs(next, pushUrl) {
+      ms = next;
+      [...fpsRow.querySelectorAll("button")].forEach(b => {
+        b.classList.toggle("on", Number(b.dataset.ms) === ms);
+      });
+      hud.textContent = ms + "ms/幀 · " + fpsOf(ms) + " fps · 揮手≈" + totalSec(ms).toFixed(1) + "s（含 settle）";
+      if (pushUrl) {
+        try {
+          const u = new URL(location.href);
+          u.searchParams.set("ms", String(ms));
+          history.replaceState(null, "", u.pathname + u.search);
+        } catch (_) {}
+      }
+    }
     function speakNiHao() {
       try {
         speechSynthesis.cancel();
@@ -114,7 +170,6 @@
         speechSynthesis.speak(u);
       } catch (_) {}
     }
-
     function playOnce() {
       if (playing) return;
       speakNiHao();
@@ -129,12 +184,31 @@
         i += 1;
         if (i >= FRAMES.length) {
           clearInterval(t);
-          // settle on last wave frame briefly then rest on f0 identity card
           setTimeout(() => { img.src = FRAMES[0]; playing = false; }, SETTLE_MS);
           return;
         }
         img.src = FRAMES[i];
-      }, MS);
+      }, ms);
+    }
+
+    PRESETS.forEach(p => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "fps";
+      b.dataset.ms = String(p.ms);
+      b.innerHTML = p.label + "<br><span style=\"font-size:.7rem;font-weight:800;opacity:.75\">" + p.ms + "ms · " + p.note + "</span>";
+      b.addEventListener("click", () => {
+        setMs(p.ms, true);
+        if (!playing && motionOn) playOnce();
+      });
+      fpsRow.appendChild(b);
+    });
+
+    const fromUrl = readUrlMs();
+    setMs(fromUrl != null ? fromUrl : 240, false);
+    // mark nearest preset if custom ms
+    if (![...PRESETS.map(p => p.ms)].includes(ms)) {
+      hud.textContent += " · 自訂";
     }
 
     card.addEventListener("click", playOnce);
